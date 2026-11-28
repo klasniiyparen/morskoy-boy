@@ -1,0 +1,34 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'ru.klasniiyparen.morskoyboy'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'ru.klasniiyparen.morskoyboy'
+        minSdk 26
+        targetSdk 35
+        versionCode 260
+        versionName '2.6.0'
+    }
+    signingConfigs {
+        if (System.getenv('NAVAL_KEYSTORE')) {
+            release {
+                storeFile file(System.getenv('NAVAL_KEYSTORE'))
+                storePassword System.getenv('NAVAL_STORE_PASSWORD')
+                keyAlias System.getenv('NAVAL_KEY_ALIAS')
+                keyPassword System.getenv('NAVAL_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('NAVAL_KEYSTORE')) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+tasks.register('prepareGameAssets', Exec) {
+    workingDir rootProject.projectDir.parentFile
+    commandLine (System.getProperty('os.name').toLowerCase().contains('windows') ? 'python' : 'python3'), 'android/prepare_assets.py'
+}
+tasks.named('preBuild').configure { dependsOn 'prepareGameAssets' }
