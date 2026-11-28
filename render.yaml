@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: morskoy-boy
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: ALLOWED_ORIGINS
+        value: https://klasniiyparen.github.io

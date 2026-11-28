@@ -5,6 +5,9 @@ from pathlib import Path
 from collections import Counter
 from urllib.parse import urlsplit
 ROOT=Path(__file__).resolve().parent
+ALLOWED_ORIGINS={'https://klasniiyparen.github.io'} | {x.strip() for x in os.environ.get('ALLOWED_ORIGINS','').split(',') if x.strip()}
+WAIT_TTL=120
+MAX_ROOMS=500
 ROOMS={}; LOCK=threading.Lock(); TTL=24*3600
 COUNTRIES={'ru','us','gb','jp','fr','de','cn','in','kr','it'}
 LENS=Counter([4,3,3,2,2,2,1,1,1,1])
@@ -29,18 +32,25 @@ def player(country):
 def dead(p):return [s for s in (p['ships'] or []) if all(p['shots'].get(n)=='hit' for n in s)]
 def snapshot(r,i):
     p=r['players'][i]; e=r['players'][1-i] if len(r['players'])==2 else None
-    return {'code':r['code'],'phase':r['phase'],'turn':r['turn']==i,'winner':None if r['winner'] is None else r['winner']==i,'country':p['country'],'enemyCountry':e['country'] if e else None,'ready':p['ships'] is not None,'enemyReady':e is not None and e['ships'] is not None,'own':{'ships':p['ships'] or [],'shots':p['shots']},'enemy':{'ships':dead(e) if e else [],'shots':e['shots'] if e else {}},'ownAlive':10-len(dead(p)),'enemyAlive':10-len(dead(e)) if e else 10,'shots':p['count'],'hits':p['hits'],'event':r['event'],'seq':r['seq']}
+    return {'code':r['code'],'public':r.get('public',False),'phase':r['phase'],'turn':r['turn']==i,'winner':None if r['winner'] is None else r['winner']==i,'country':p['country'],'enemyCountry':e['country'] if e else None,'ready':p['ships'] is not None,'enemyReady':e is not None and e['ships'] is not None,'own':{'ships':p['ships'] or [],'shots':p['shots']},'enemy':{'ships':dead(e) if e else [],'shots':e['shots'] if e else {}},'ownAlive':10-len(dead(p)),'enemyAlive':10-len(dead(e)) if e else 10,'shots':p['count'],'hits':p['hits'],'event':r['event'],'seq':r['seq']}
 def api(a,d):
     now=time.time()
     for code,r in list(ROOMS.items()):
-        if now-r['updated']>TTL:del ROOMS[code]
-    if a=='create':
-        if len(ROOMS)>=500: raise Problem('Сервер занят. Попробуйте позже.')
+        if now-r['updated']>TTL or (r.get('public') and len(r['players'])==1 and now-r['updated']>WAIT_TTL):del ROOMS[code]
+    if a=='status':
+        return {'ok':True,'version':'2.4.0','waiting':sum(1 for r in ROOMS.values() if r.get('public') and len(r['players'])==1 and r['phase']=='setup')}
+    if a in ('create','match'):
         p=player(d.get('country','ru'))
+        if a=='match':
+            for r in ROOMS.values():
+                if r.get('public') and r['phase']=='setup' and len(r['players'])==1:
+                    r['players'].append(p);r['updated']=now;r['seq']+=1
+                    return {'token':p['token'],'game':snapshot(r,1)}
+        if len(ROOMS)>=MAX_ROOMS: raise Problem('Сервер занят. Попробуйте позже.')
         while True:
             code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
             if code not in ROOMS:break
-        r={'code':code,'players':[p],'phase':'setup','turn':0,'winner':None,'updated':now,'event':None,'seq':0};ROOMS[code]=r
+        r={'code':code,'public':a=='match','players':[p],'phase':'setup','turn':0,'winner':None,'updated':now,'event':None,'seq':0};ROOMS[code]=r
         return {'token':p['token'],'game':snapshot(r,0)}
     code=str(d.get('code','')).upper();r=ROOMS.get(code)
     if not r:raise Problem('Комната не найдена или истекла.')
@@ -83,14 +93,24 @@ def api(a,d):
     return {'game':out}
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*args,**kw):super().__init__(*args,directory=str(ROOT),**kw)
+    def cors(self):
+        origin=self.headers.get('Origin')
+        if origin in ALLOWED_ORIGINS:
+            self.send_header('Access-Control-Allow-Origin',origin);self.send_header('Vary','Origin')
+    def do_OPTIONS(self):
+        if self.headers.get('Origin') not in ALLOWED_ORIGINS or not urlsplit(self.path).path.startswith('/api/'):
+            self.send_error(403);return
+        self.send_response(204);self.cors();self.send_header('Access-Control-Allow-Methods','POST, OPTIONS');self.send_header('Access-Control-Allow-Headers','Content-Type');self.send_header('Access-Control-Max-Age','600');self.end_headers()
     def do_GET(self):
+        if urlsplit(self.path).path=='/healthz':
+            self.send_response(200);self.send_header('Content-Type','text/plain');self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(b'ok');return
         if urlsplit(self.path).path not in ('/','/index.html','/sw.js','/manifest.webmanifest','/icon-192.png','/icon-512.png'):
             self.send_error(404);return
         super().do_GET()
     def do_POST(self):
         try:
             path=urlsplit(self.path).path
-            if not re.fullmatch(r'/api/(create|join|state|ready|fire|leave)',path):raise Problem('Неизвестный запрос.')
+            if not re.fullmatch(r'/api/(create|join|match|status|state|ready|fire|leave)',path):raise Problem('Неизвестный запрос.')
             n=int(self.headers.get('Content-Length','0'))
             if not 0<n<=8192:raise Problem('Неверный размер запроса.')
             d=json.loads(self.rfile.read(n))
@@ -99,6 +119,6 @@ class Handler(SimpleHTTPRequestHandler):
             status=200
         except Problem as e:status=400;body=json.dumps({'error':str(e)},ensure_ascii=False).encode()
         except (ValueError,TypeError):status=400;body=b'{"error":"Invalid request"}'
-        self.send_response(status);self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
+        self.send_response(status);self.cors();self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
 if __name__=='__main__':
     port=int(os.environ.get('PORT','8080'));print(f'Морской бой: http://localhost:{port}',flush=True);ThreadingHTTPServer(('0.0.0.0',port),Handler).serve_forever()
