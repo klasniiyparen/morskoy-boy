@@ -45,9 +45,9 @@ const profiles=[
  await click(page,'close','#modal');await click(page,'hq-open');await inspect(page,tag+' HQ',true);
  for(const tab of ['career','missions','achievements','friends','history','settings']){await click(page,'hq-'+tab,'#modal');await inspect(page,tag+' HQ '+tab,true);}
  await click(page,'close','#modal');await click(page,'profile-top');await inspect(page,tag+' leaderboard',true);await click(page,'close','#modal');
- await click(page,'bot');await inspect(page,tag+' campaign',true);await click(page,'camp-shop','#modal');await inspect(page,tag+' shop',true);await click(page,'close','#modal');
- await click(page,'home-more');await click(page,'camp-free','#modal');await inspect(page,tag+' country',true);await click(page,'normal','#modal');await inspect(page,tag+' setup');
- await click(page,'random');await click(page,'ready');await inspect(page,tag+' battle');
+ await click(page,'bot');await inspect(page,tag+' campaign',true);await click(page,'camp-shop','#modal');await inspect(page,tag+' shop',true);await click(page,'camp-open','#modal');await click(page,'close','#modal');
+ await click(page,'home-more');await inspect(page,tag+' more',true);if(landscape)assert(await page.locator('#modal>.panel').evaluate(e=>e.scrollHeight<=e.clientHeight+2),tag+' more scroll');await click(page,'camp-free','#modal');await inspect(page,tag+' country',true);await click(page,'normal','#modal');await inspect(page,tag+' setup');if(landscape){assert(await page.locator('#app').evaluate(e=>e.scrollHeight<=e.clientHeight+2),tag+' setup scroll');assert(await page.locator('#app').evaluate(e=>{const a=e.getBoundingClientRect(),g=e.querySelector('.grid').getBoundingClientRect(),b=e.querySelector('[data-action=ready]').getBoundingClientRect();return g.bottom<=a.bottom+1&&b.bottom<=a.bottom+1&&g.height>=100}),tag+' setup field or ready clipped');}
+ await click(page,'random');await click(page,'ready');await inspect(page,tag+' battle');if(landscape)assert(await page.locator('#app').evaluate(e=>{let r=e.getBoundingClientRect();return [...e.querySelectorAll('.grid')].every(g=>{let b=g.getBoundingClientRect();return b.bottom<=r.bottom+1&&b.height>=100})}),tag+' battle clipped');
  const boards=await page.locator('.screen-battle .boardpanel:visible').count();
  assert.equal(boards,landscape?2:1,tag+' boards');
  if(!landscape){await page.locator('[data-view="own"]').click();await inspect(page,tag+' own board');}
