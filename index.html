@@ -924,6 +924,19 @@ html{background:#03131e;color-scheme:dark}body{background:radial-gradient(ellips
  .modal .hq-tabs .btn{font-size:9px!important;min-height:28px!important}
 }
 
+
+@media (orientation:landscape) and (max-height:600px){
+ .wrap:has(#app.screen-result)>header,.wrap:has(#app.screen-result)>.footer,.wrap:has(#app.screen-other .privacy)>header,.wrap:has(#app.screen-other .privacy)>.footer{display:none!important}
+ .wrap:has(#app.screen-result),.wrap:has(#app.screen-other .privacy){gap:0!important}
+ #app.screen-result .result-details .rival{padding:5px!important;margin:0!important;min-height:0}
+ #app.screen-result .result-details .stat small{font-size:10px!important}
+ #app.screen-result .result-details .stat-icon{display:none!important}
+ #app.screen-result .result-summary .reward strong{font-size:19px!important}
+ #app.screen-result .result-summary .reward{min-height:0}
+ #app.screen-result .result-summary .campaign-result{padding:4px!important;margin:0!important}
+ .modal .fleet-field-group{display:grid;gap:3px;min-width:0}
+}
+
 </style><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"></head><body><section id="fleet-splash" aria-label="Запуск игры"><div class="launch-grid" aria-hidden="true"></div><div class="launch-core">
 <div class="launch-brand"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="#e0f5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19h22l-4 6H9zM11 19v-6h10v6M15 13V8h5M4 28c3-2 5 2 8 0s5 2 8 0 5 2 8 0"/><path d="M16 4v2M4 10l3 2M28 10l-3 2" stroke="#44dbc2"/></svg> NAVAL COMMAND</div>
 <div class="launch-radar" aria-hidden="true"><svg class="launch-radar-bg" viewBox="0 0 240 240"><defs><radialGradient id="launch-field"><stop stop-color="#3f9d9e" stop-opacity=".19"/><stop offset="1" stop-color="#1c5868" stop-opacity=".08"/></radialGradient><linearGradient id="launch-beam"><stop stop-color="#56dfb9" stop-opacity="0"/><stop offset="1" stop-color="#56dfb9" stop-opacity=".38"/></linearGradient></defs><circle cx="120" cy="120" r="111" fill="url(#launch-field)" stroke="#6ad8d04f"/><g stroke="#6bd2c83c" fill="none"><circle cx="120" cy="120" r="82"/><circle cx="120" cy="120" r="54"/><circle cx="120" cy="120" r="27"/><path d="M9 120h222M120 9v222M41 41l158 158M41 199L199 41"/></g><g class="launch-sweep"><path d="M120 120L120 9A111 111 0 0 1 231 120Z" fill="url(#launch-beam)"/><path d="M120 120H231" stroke="#83f4dd" stroke-width="1.2"/></g><g fill="#9df9dd"><circle cx="61" cy="67" r="2.3"/><circle cx="179" cy="168" r="2"/><circle cx="166" cy="54" r="1.5"/></g></svg>
