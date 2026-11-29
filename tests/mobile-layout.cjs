@@ -43,6 +43,7 @@ const profiles=proMaxOnly?[
  await inspect(page,tag+' home');
  assert(await page.locator('#app').evaluate(e=>e.scrollHeight<=e.clientHeight+2),tag+' home scroll');
  assert(await page.locator('#header-profile').isVisible(),tag+' avatar');
+ if(!landscape){const metrics=await page.locator('#app').evaluate(e=>{const w=e.closest('.wrap'),r=e.getBoundingClientRect(),d=e.querySelector('.home-links').getBoundingClientRect();const tops=[...e.querySelectorAll('.mode .symbol')].map(x=>x.getBoundingClientRect().top);return {iconDelta:Math.max(...tops)-Math.min(...tops),dockGap:r.bottom-d.bottom,wrapGap:w.getBoundingClientRect().bottom-r.bottom-parseFloat(getComputedStyle(w).paddingBottom)}});assert(metrics.iconDelta<=3,tag+' icon alignment '+JSON.stringify(metrics));assert(metrics.dockGap<=5&&metrics.wrapGap<=5,tag+' unused home space '+JSON.stringify(metrics));}
  assert(await page.locator('.home-identity').isVisible(),tag+' career card');
  assert(await page.locator('.home-resources').isVisible(),tag+' resources');
  assert(await page.locator('.modegrid>.mode').count()===3,tag+' mode tiles');
