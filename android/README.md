@@ -1,9 +1,9 @@
-# Android 2.7.0 — подготовка к RuStore
+# Android 1.0 — подготовка к RuStore
 
 Веб-версия остаётся неизменной. Android-сборка включает игру в APK, без интернета, скрытых читов и онлайн-дуэлей. Используется WebView с локальным HTML и нативным полноэкранным Activity; модерация магазина не гарантирована.
 
 ## Проверка
-GitHub Actions → Android test build → Artifacts → morskoy-boy-2.7.0-TEST. Это debug APK, только для тестирования, НЕ для публикации. Проверьте на Android 8+ с актуальным Android System WebView: карьеру, арсенал, локальную дуэль, сохранение, звук, поворот, экран результатов и работу в авиарежиме. Сделайте минимум 3 скриншота.
+GitHub Actions → Android test build → Artifacts → morskoy-boy-1.0-TEST. Это debug APK, только для тестирования, НЕ для публикации. Проверьте на Android 8+ с актуальным Android System WebView: карьеру, арсенал, локальную дуэль, сохранение, звук, поворот, экран результатов и работу в авиарежиме. Сделайте минимум 3 скриншота.
 
 ## Релиз и подпись
 На компьютере нужны JDK 17, Android SDK 35, Gradle 8.9, Python 3. Откройте android в Android Studio. Создайте собственный release keystore через Build → Generate Signed Bundle / APK (APK), либо используйте переменные среды NAVAL_KEYSTORE (абсолютный путь), NAVAL_STORE_PASSWORD, NAVAL_KEY_ALIAS, NAVAL_KEY_PASSWORD. Затем gradle -p android :app:assembleRelease. Проверьте apksigner verify --verbose итоговый APK. Храните ключ и пароли вне Git и отдельно в резервной копии. Не публикуйте debug-ключ. Для последующих обновлений сохраняйте подпись и повышайте versionCode.

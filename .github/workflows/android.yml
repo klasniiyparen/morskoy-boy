@@ -43,6 +43,6 @@ jobs:
         run: $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose android/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: morskoy-boy-2.7.0-TEST
+          name: morskoy-boy-1.0-TEST
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
