@@ -11,7 +11,7 @@ const profiles=proMaxOnly?[
 ];
 (async()=>{
  const browser=await (proMaxOnly?webkit:chromium).launch({headless:true});
- const click=async(page,a,scope='#app')=>{const locator=page.locator(scope+' [data-action="'+a+'"]').first();await locator.click({timeout:5000});await page.waitForTimeout(120)};
+ const click=async(page,a,scope='#app')=>{const locator=page.locator(scope+' [data-action="'+a+'"]:visible').first();if(scope==='#modal'&&!(await locator.count())){const nav=page.locator('.fleet-page-nav:visible');if(await nav.count()){for(let n=0;n<150&&!(await locator.count());n++){let next=nav.locator('button').last();if(await next.isDisabled())break;await next.click();}}}await locator.click({timeout:5000});await page.waitForTimeout(120)};
  const inspect=async(page,label,modal=false)=>{
    const d=await page.evaluate((modal)=>{
     const e=document.querySelector(modal?'#modal>.panel':'#app');
@@ -27,7 +27,7 @@ const profiles=proMaxOnly?[
    assert(d.visibility==='visible'&&d.rotate==='none',label+' hidden: '+JSON.stringify(d));
    assert(d.overflow<=3&&d.outside.length===0,label+' horizontal overflow: '+JSON.stringify(d));
    assert(d.rect.left>=-2&&d.rect.right<=d.width+2&&d.rect.top>=-2&&d.rect.bottom<=d.height+2,label+' viewport: '+JSON.stringify(d));
-   assert(d.zoom==='1'||d.zoom==='normal',label+' zoom '+d.zoom);
+   assert(d.zoom==='1'||d.zoom==='normal',label+' zoom '+d.zoom);if(modal){assert(d.scroll<=3,label+' modal scroll '+JSON.stringify(d));assert(await page.locator('#modal>.panel').evaluate(e=>e.scrollHeight<=e.clientHeight+3),label+' panel scroll');}
  };
  for(const [name,w,h] of profiles){
  for(const landscape of [false,true]){
@@ -52,7 +52,7 @@ const profiles=proMaxOnly?[
  await click(page,'profile-open','header');await inspect(page,tag+' login',true);
  await click(page,'profile-show-register','#modal');await inspect(page,tag+' register',true);
  await click(page,'profile-show-login','#modal');await click(page,'hq-recover','#modal');await inspect(page,tag+' recover',true);
- await click(page,'close','#modal');await click(page,'hq-open');await inspect(page,tag+' HQ',true);
+ await click(page,'close','#modal');await page.evaluate(()=>localStorage.setItem('naval-profile-supabase-v1',JSON.stringify({token:'fixture',passwordSet:true,profile:{id:'0000aaaa',nick:'TestFleet',rating:1000,wins:0,losses:0}})));await click(page,'online');await inspect(page,tag+' online lobby',true);await click(page,'close','#modal');await page.evaluate(()=>localStorage.removeItem('naval-profile-supabase-v1'));await click(page,'hq-open');await inspect(page,tag+' HQ',true);
  for(const tab of ['career','missions','achievements','friends','history','settings']){await click(page,'hq-'+tab,'#modal');await inspect(page,tag+' HQ '+tab,true);}
  await click(page,'close','#modal');await click(page,'profile-top');await inspect(page,tag+' leaderboard',true);await click(page,'close','#modal');
  await click(page,'bot');await inspect(page,tag+' campaign',true);await click(page,'camp-shop','#modal');await inspect(page,tag+' shop',true);await click(page,'camp-open','#modal');await click(page,'close','#modal');
