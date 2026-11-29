@@ -1,0 +1,56 @@
+const { chromium, devices } = require('playwright');
+const assert=require('node:assert/strict');
+const profiles=[
+ ['SE 1 / compact',320,568],['SE 2/3 / 6–8',375,667],
+ ['mini / X / XS',375,812],['XR / 11',414,896],
+ ['12 / 13 / 14',390,844],['14 Pro / 15',393,852],
+ ['Pro Max',430,932],['large Pro Max',440,956]
+];
+(async()=>{
+ const browser=await chromium.launch({headless:true});
+ const click=async(page,a,scope='#app')=>{const locator=page.locator(scope+' [data-action="'+a+'"]').first();await locator.click({timeout:5000});await page.waitForTimeout(120)};
+ const inspect=async(page,label,modal=false)=>{
+   const d=await page.evaluate((modal)=>{
+    const e=document.querySelector(modal?'#modal>.panel':'#app');
+    if(!e)return {missing:true};
+    const rect=e.getBoundingClientRect(),cs=getComputedStyle(e),vp=visualViewport;
+    const overflow=e.scrollWidth-e.clientWidth;
+    const scroller=modal?e.querySelector('.profile-scroll')||e:e;
+    const controls=[...e.querySelectorAll('button:not(.cell):not([disabled]),input:not([type=hidden]),select')].filter(x=>x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden');
+    const outside=controls.filter(x=>{const r=x.getBoundingClientRect();return r.width>0&&(r.left<rect.left-2||r.right>rect.right+2)}).map(x=>x.textContent.trim().slice(0,40));
+    return {overflow,scroll:scroller.scrollHeight-scroller.clientHeight,outside,rect:{left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom},zoom:cs.zoom,height:vp.height,width:vp.width,visibility:cs.visibility,rotate:getComputedStyle(document.querySelector('#rotate-device')).display};
+   },modal);
+   assert(!d.missing,label+' missing');
+   assert(d.visibility==='visible'&&d.rotate==='none',label+' hidden: '+JSON.stringify(d));
+   assert(d.overflow<=3&&d.outside.length===0,label+' horizontal overflow: '+JSON.stringify(d));
+   assert(d.rect.left>=-2&&d.rect.right<=d.width+2&&d.rect.top>=-2&&d.rect.bottom<=d.height+2,label+' viewport: '+JSON.stringify(d));
+   assert(d.zoom==='1'||d.zoom==='normal',label+' zoom '+d.zoom);
+ };
+ for(const [name,w,h] of profiles){
+ for(const landscape of [false,true]){
+ const width=landscape?h:w,height=landscape?w:h;
+ const context=await browser.newContext({...devices['iPhone 13'],viewport:{width,height},screen:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+ const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ // Test only the responsive UI; the external Supabase production API has a separate workflow.
+ await page.route('**/api/**',route=>route.fulfill({json:{ok:true,version:'2.4.0',profiles:true,players:[],waiting:0}}));
+ await page.route('**/functions/v1/naval-game',route=>route.fulfill({json:{ok:true,version:'2.4.0',profiles:true,players:[],waiting:0}}));
+ await page.goto('http://127.0.0.1:8080/index.html');await page.locator('#fleet-splash').waitFor({state:'hidden',timeout:7000});
+ const tag=name+' '+(landscape?'landscape':'portrait');
+ await inspect(page,tag+' home');
+ await click(page,'profile-open');await inspect(page,tag+' login',true);
+ await click(page,'profile-show-register','#modal');await inspect(page,tag+' register',true);
+ await click(page,'profile-show-login','#modal');await click(page,'hq-recover','#modal');await inspect(page,tag+' recover',true);
+ await click(page,'close','#modal');await click(page,'hq-open');await inspect(page,tag+' HQ',true);
+ for(const tab of ['career','missions','achievements','friends','history','settings']){await click(page,'hq-'+tab,'#modal');await inspect(page,tag+' HQ '+tab,true);}
+ await click(page,'close','#modal');await click(page,'profile-top');await inspect(page,tag+' leaderboard',true);await click(page,'close','#modal');
+ await click(page,'bot');await inspect(page,tag+' campaign',true);await click(page,'camp-shop','#modal');await inspect(page,tag+' shop',true);await click(page,'close','#modal');
+ await click(page,'camp-free');await inspect(page,tag+' country',true);await click(page,'normal','#modal');await inspect(page,tag+' setup');
+ await click(page,'random');await click(page,'ready');await inspect(page,tag+' battle');
+ const boards=await page.locator('.screen-battle .boardpanel:visible').count();
+ assert.equal(boards,landscape?2:1,tag+' boards');
+ if(!landscape){await page.locator('[data-view="own"]').click();await inspect(page,tag+' own board');}
+ assert.equal(errors.length,0,tag+' JavaScript errors: '+errors.join('; '));
+ console.log('PASS',tag);await context.close();
+ }}
+ await browser.close();
+})().catch(e=>{console.error(e);process.exit(1)});
