@@ -40,6 +40,7 @@ const profiles=proMaxOnly?[
  await page.goto('http://127.0.0.1:8080/index.html');await page.locator('#fleet-splash').waitFor({state:'hidden',timeout:7000});
  if(proMaxOnly){await page.evaluate(landscape=>{const s=document.documentElement.style;s.setProperty('--fleet-safe-top',landscape?'0px':'59px');s.setProperty('--fleet-safe-bottom',landscape?'21px':'34px');s.setProperty('--fleet-safe-left',landscape?'59px':'0px');s.setProperty('--fleet-safe-right',landscape?'59px':'0px');window.dispatchEvent(new Event('resize'));},landscape);await page.waitForTimeout(150);}
  const tag=name+' '+(landscape?'landscape':'portrait');
+ if(!landscape){assert(await page.locator('#rotate-device').isVisible(),tag+' rotation prompt');assert(await page.locator('.wrap').evaluate(e=>e.inert),tag+' blocked portrait');assert(await page.locator('#modal').evaluate(e=>e.inert),tag+' blocked portrait modal');console.log('PASS',tag,'rotation gate');await context.close();continue;}
  await inspect(page,tag+' home');
  assert(await page.locator('#app').evaluate(e=>e.scrollHeight<=e.clientHeight+2),tag+' home scroll');
  assert(await page.locator('#header-profile').isVisible(),tag+' avatar');
@@ -60,6 +61,7 @@ const profiles=proMaxOnly?[
  const boards=await page.locator('.screen-battle .boardpanel:visible').count();
  assert.equal(boards,landscape?2:1,tag+' boards');
  if(!landscape){await page.locator('[data-view="own"]').click();await inspect(page,tag+' own board');assert(await page.locator('#app').evaluate(e=>e.scrollHeight<=e.clientHeight+2),tag+' own board scroll');}
+ if(landscape){await page.setViewportSize({width:height,height:width});await page.waitForTimeout(180);assert(await page.locator('#rotate-device').isVisible(),tag+' rotated back gate');await page.setViewportSize({width,height});await page.waitForTimeout(180);assert(await page.locator('#rotate-device').isHidden(),tag+' returned landscape');assert(await page.locator('.wrap').evaluate(e=>!e.inert),tag+' returned controls');assert(await page.locator('.screen-battle').count()===1,tag+' battle preserved');}
  assert.equal(errors.length,0,tag+' JavaScript errors: '+errors.join('; '));
  console.log('PASS',tag);await context.close();
  }}
