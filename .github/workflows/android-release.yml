@@ -1,0 +1,48 @@
+name: Android release preparation
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'index.html'
+      - 'icon-512.png'
+      - '.github/workflows/android-release.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Use preinstalled Android SDK
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager)"; fi
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: python3 android/prepare_assets.py
+      - name: Check game JavaScript
+        run: |
+          python3 - <<'PY'
+          import re,pathlib
+          s=pathlib.Path('android/app/src/main/assets/index.html').read_text()
+          for i,x in enumerate(re.findall(r'<script[^>]*>(.*?)</script>',s,re.S)):
+              pathlib.Path('/tmp/game'+str(i)+'.js').write_text(x)
+          PY
+          for f in /tmp/game*.js; do node --check "$f"; done
+      - run: gradle -p android :app:assembleRelease --no-daemon
+      - name: Check unsigned release APK
+        run: test -s android/app/build/outputs/apk/release/app-release-unsigned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: morskoy-boy-1.0-UNSIGNED
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
