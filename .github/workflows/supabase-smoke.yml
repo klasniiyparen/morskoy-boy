@@ -1,0 +1,44 @@
+name: Supabase live smoke
+on:
+  push:
+    paths:
+      - 'index.html'
+      - 'supabase/**'
+      - '.github/workflows/supabase-smoke.yml'
+  workflow_dispatch:
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Verify public API, CORS and protected RPC
+        env:
+          BASE: https://vnhoxhiaenxwbxduhnqw.supabase.co
+          PUBLIC_KEY: sb_publishable_pi64Axf5v9rHSFgNWa6EMA_0AwhRBay
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request, urllib.error
+          base=os.environ['BASE']
+          key=os.environ['PUBLIC_KEY']
+          url=base+'/functions/v1/naval-game'
+          origin='https://klasniiyparen.github.io'
+          def post(action,payload):
+              request=urllib.request.Request(url,data=json.dumps({'action':action,'payload':payload}).encode(),headers={'Content-Type':'application/json','apikey':key,'Origin':origin})
+              with urllib.request.urlopen(request,timeout=30) as response:
+                  assert response.headers.get('Access-Control-Allow-Origin')==origin
+                  return json.load(response)
+          status=post('status',{})
+          assert status.get('ok') and status.get('persistent') and status.get('version')=='2.4.0',status
+          assert isinstance(post('leaderboard',{})['players'],list)
+          preflight=urllib.request.Request(url,method='OPTIONS',headers={'Origin':origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type,apikey'})
+          with urllib.request.urlopen(preflight,timeout=30) as response:
+              assert response.headers.get('Access-Control-Allow-Origin')==origin
+          req=urllib.request.Request(base+'/rest/v1/rpc/naval_api',data=b'{"action":"status","d":{}}',headers={'Content-Type':'application/json','apikey':key})
+          try:
+              urllib.request.urlopen(req,timeout=30)
+          except urllib.error.HTTPError as error:
+              assert error.code in (401,403,404),error.code
+          else:
+              raise AssertionError('Direct RPC exposed')
+          print('Supabase public status, leaderboard, CORS and RPC permissions verified')
+          PY
