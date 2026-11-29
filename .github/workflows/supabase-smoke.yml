@@ -28,8 +28,15 @@ jobs:
                   assert response.headers.get('Access-Control-Allow-Origin')==origin
                   return json.load(response)
           status=post('status',{})
-          assert status.get('ok') and status.get('persistent') and status.get('version')=='2.4.0',status
+          assert status.get('ok') and status.get('persistent') and status.get('profileRequired') and status.get('uniqueNick') and status.get('version')=='2.4.0',status
           assert isinstance(post('leaderboard',{})['players'],list)
+          for action in ('create','join','match'):
+              try:
+                  post(action,{})
+              except urllib.error.HTTPError as error:
+                  assert error.code==400 and 'профиль' in json.load(error)['error'],action
+              else:
+                  raise AssertionError('Guest access allowed: '+action)
           preflight=urllib.request.Request(url,method='OPTIONS',headers={'Origin':origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type,apikey'})
           with urllib.request.urlopen(preflight,timeout=30) as response:
               assert response.headers.get('Access-Control-Allow-Origin')==origin
