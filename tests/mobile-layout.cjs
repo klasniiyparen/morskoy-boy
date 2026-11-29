@@ -1,13 +1,16 @@
-const { chromium, devices } = require('playwright');
+const { chromium, webkit, devices } = require('playwright');
 const assert=require('node:assert/strict');
-const profiles=[
+const proMaxOnly=process.env.FLEET_WEBKIT==='1';
+const profiles=proMaxOnly?[
+ ['14/15 Pro Max Safari',430,932],['16+ Pro Max Safari',440,956],['Pro Max compact Safari viewport',430,780]
+]:[
  ['SE 1 / compact',320,568],['SE 2/3 / 6–8',375,667],
  ['mini / X / XS',375,812],['XR / 11',414,896],
  ['12 / 13 / 14',390,844],['14 Pro / 15',393,852],
- ['Pro Max',430,932],['large Pro Max',440,956]
+ ['14/15 Pro Max',430,932],['16+ Pro Max',440,956],['Pro Max compact viewport',430,780]
 ];
 (async()=>{
- const browser=await chromium.launch({headless:true});
+ const browser=await (proMaxOnly?webkit:chromium).launch({headless:true});
  const click=async(page,a,scope='#app')=>{const locator=page.locator(scope+' [data-action="'+a+'"]').first();await locator.click({timeout:5000});await page.waitForTimeout(120)};
  const inspect=async(page,label,modal=false)=>{
    const d=await page.evaluate((modal)=>{
@@ -29,12 +32,13 @@ const profiles=[
  for(const [name,w,h] of profiles){
  for(const landscape of [false,true]){
  const width=landscape?h:w,height=landscape?w:h;
- const context=await browser.newContext({...devices['iPhone 13'],viewport:{width,height},screen:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+ const context=await browser.newContext({...devices['iPhone 13'],viewport:{width,height},screen:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:proMaxOnly?3:2});
  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  // Test only the responsive UI; the external Supabase production API has a separate workflow.
  await page.route('**/api/**',route=>route.fulfill({json:{ok:true,version:'2.4.0',profiles:true,players:[],waiting:0}}));
  await page.route('**/functions/v1/naval-game',route=>route.fulfill({json:{ok:true,version:'2.4.0',profiles:true,players:[],waiting:0}}));
  await page.goto('http://127.0.0.1:8080/index.html');await page.locator('#fleet-splash').waitFor({state:'hidden',timeout:7000});
+ if(proMaxOnly){await page.evaluate(landscape=>{const s=document.documentElement.style;s.setProperty('--fleet-safe-top',landscape?'0px':'59px');s.setProperty('--fleet-safe-bottom',landscape?'21px':'34px');s.setProperty('--fleet-safe-left',landscape?'59px':'0px');s.setProperty('--fleet-safe-right',landscape?'59px':'0px');window.dispatchEvent(new Event('resize'));},landscape);await page.waitForTimeout(150);}
  const tag=name+' '+(landscape?'landscape':'portrait');
  await inspect(page,tag+' home');
  assert(await page.locator('#app').evaluate(e=>e.scrollHeight<=e.clientHeight+2),tag+' home scroll');
