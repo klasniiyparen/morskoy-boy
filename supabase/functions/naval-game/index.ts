@@ -1,5 +1,5 @@
 const originAllowed = "https://klasniiyparen.github.io";
-const actions = new Set(["status","create","match","join","state","ready","fire","leave","profile","profile-create","profile-update","profile-login","profile-password","profile-logout","leaderboard"]);
+const actions = new Set(["status","create","match","join","state","ready","fire","leave","profile","profile-create","profile-update","profile-login","profile-password","profile-logout","bot-result","leaderboard"]);
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   const headers = {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","Access-Control-Allow-Origin":originAllowed,"Vary":"Origin","Access-Control-Allow-Methods":"POST, OPTIONS, GET","Access-Control-Allow-Headers":"content-type, apikey, authorization","Access-Control-Max-Age":"600"};

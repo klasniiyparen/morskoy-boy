@@ -28,8 +28,9 @@ jobs:
                   assert response.headers.get('Access-Control-Allow-Origin')==origin
                   return json.load(response)
           status=post('status',{})
-          assert status.get('ok') and status.get('persistent') and status.get('profileRequired') and status.get('uniqueNick') and status.get('passwordLogin') and status.get('version')=='2.4.0',status
-          assert isinstance(post('leaderboard',{})['players'],list)
+          assert status.get('ok') and status.get('persistent') and status.get('profileRequired') and status.get('uniqueNick') and status.get('passwordLogin') and status.get('botLeaderboard') and status.get('version')=='2.4.0',status
+          for mode in ('all','pvp','bot'):
+              assert isinstance(post('leaderboard',{'mode':mode})['players'],list)
           for action in ('create','join','match'):
               try:
                   post(action,{})
