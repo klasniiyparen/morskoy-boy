@@ -1,0 +1,19 @@
+name: iOS Bluetooth simulator build
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ios/**'
+      - 'tests/bluetooth.cjs'
+      - '.github/workflows/ios-bluetooth.yml'
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tests/bluetooth.cjs
+      - run: brew install xcodegen
+      - run: python3 ios/prepare_assets.py
+      - run: cd ios && xcodegen generate
+      - run: xcodebuild -project ios/WorldFleet.xcodeproj -scheme WorldFleet -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

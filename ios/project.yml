@@ -1,0 +1,26 @@
+name: WorldFleet
+options:
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  WorldFleet:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Assets
+        type: folder
+        buildPhase: resources
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Мировой флот
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSBluetoothAlwaysUsageDescription: Bluetooth нужен для дуэли с другим телефоном без интернета.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ru.klasniiyparen.worldfleet
+        SWIFT_VERSION: "5.0"
