@@ -30,7 +30,7 @@ remove(r'<script>if\("serviceWorker" in navigator.*?</script>')
 a=s.index('async function requestNet(')
 b=s.index('async function onlineCheck(',a)
 s=s[:a]+"async function requestNet(){throw Error('В этой версии доступна только офлайн-игра.')}\n"+s[b:]
-replace('</style>', '''#app.screen-home>.modegrid{grid-template-rows:repeat(2,minmax(0,1fr))!important}#app.screen-home>.home-links{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+replace('</style>', '''#app.screen-home>.modegrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:minmax(0,1fr)!important}#app.screen-home>.home-links{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 </style>''')
 # Native back: return from modal or save current game and return to home.
 replace('home();})();',"""document.addEventListener('android-back',()=>{if(!$('#modal').classList.contains('hidden'))close();else if(state)action('menu');});

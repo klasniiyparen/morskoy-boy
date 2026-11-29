@@ -39,6 +39,10 @@ const profiles=[
  await inspect(page,tag+' home');
  assert(await page.locator('#app').evaluate(e=>e.scrollHeight<=e.clientHeight+2),tag+' home scroll');
  assert(await page.locator('#header-profile').isVisible(),tag+' avatar');
+ assert(await page.locator('.home-identity').isVisible(),tag+' career card');
+ assert(await page.locator('.home-resources').isVisible(),tag+' resources');
+ assert(await page.locator('.modegrid>.mode').count()===3,tag+' mode tiles');
+ assert(await page.locator('#app').evaluate(e=>{const r=e.getBoundingClientRect();return [...e.querySelectorAll('.modegrid>.mode,.home-shortcut,.resource-item')].every(x=>{let a=x.getBoundingClientRect();return a.top>=r.top-1&&a.bottom<=r.bottom+1&&a.width>20&&a.height>20})}),tag+' clipped controls');
  await click(page,'profile-open','header');await inspect(page,tag+' login',true);
  await click(page,'profile-show-register','#modal');await inspect(page,tag+' register',true);
  await click(page,'profile-show-login','#modal');await click(page,'hq-recover','#modal');await inspect(page,tag+' recover',true);
