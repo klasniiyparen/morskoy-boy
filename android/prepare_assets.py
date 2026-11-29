@@ -13,12 +13,11 @@ def remove(pattern):
     s,n=re.subn(pattern,'',s,count=1,flags=re.S)
     if n!=1: raise RuntimeError('Missing pattern: '+pattern)
 remove(r'<button class="panel mode online-mode" data-action="online">.*?</button>')
-replace("${get(ONLINE_KEY)?'<div class=\"resume\">'+btn('Вернуться в онлайн-комнату','online-resume','wide')+'</div>':''}","")
-replace("${btn('Как установить на iPhone','install','wide')}","")
-replace("${btn('Профиль','profile-open','wide')}${btn('Топ игроков','profile-top','wide')}","")
-replace("${btn('Штаб игрока','hq-open','wide')}","")
-replace('◉ Онлайн и офлайн','◉ Полностью офлайн')
-replace('Совет: в карьере XP начисляется за победы и потопленные корабли, а в онлайн-режиме можно быстро вернуться в комнату с главного экрана.','В карьере XP начисляется за победы и потопленные корабли.')
+replace("${hasOnline?btn('Онлайн-комната','online-resume','wide'):''}","")
+remove(r'<button type="button" id="header-profile".*?</button>')
+replace("+btn('Как установить на iPhone','install','wide')","")
+remove(r'<button class="btn home-shortcut" data-action="profile-top">.*?</button>')
+remove(r'<button class="btn home-shortcut" data-action="hq-open">.*?</button>')
 replace("if(a.startsWith('training-'))return trainingAction(a);","")
 replace("trainingAuthorized=false;$('#modal').classList.add('hidden')","$('#modal').classList.add('hidden')")
 replace("state.mode==='bot'&&!!state.trainingUsed&&!!state.trainingReveal","false")
@@ -31,7 +30,7 @@ remove(r'<script>if\("serviceWorker" in navigator.*?</script>')
 a=s.index('async function requestNet(')
 b=s.index('async function onlineCheck(',a)
 s=s[:a]+"async function requestNet(){throw Error('В этой версии доступна только офлайн-игра.')}\n"+s[b:]
-replace('</style>', '''@media(pointer:coarse) and (orientation:landscape){.screen-home .modegrid{grid-template-rows:repeat(2,minmax(0,1fr))}.screen-home .home-links .btn:last-child{display:block}.screen-home .home-links{grid-template-columns:1fr}}
+replace('</style>', '''#app.screen-home>.modegrid{grid-template-rows:repeat(2,minmax(0,1fr))!important}#app.screen-home>.home-links{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 </style>''')
 # Native back: return from modal or save current game and return to home.
 replace('home();})();',"""document.addEventListener('android-back',()=>{if(!$('#modal').classList.contains('hidden'))close();else if(state)action('menu');});

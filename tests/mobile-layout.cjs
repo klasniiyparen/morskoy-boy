@@ -37,14 +37,16 @@ const profiles=[
  await page.goto('http://127.0.0.1:8080/index.html');await page.locator('#fleet-splash').waitFor({state:'hidden',timeout:7000});
  const tag=name+' '+(landscape?'landscape':'portrait');
  await inspect(page,tag+' home');
- await click(page,'profile-open');await inspect(page,tag+' login',true);
+ assert(await page.locator('#app').evaluate(e=>e.scrollHeight<=e.clientHeight+2),tag+' home scroll');
+ assert(await page.locator('#header-profile').isVisible(),tag+' avatar');
+ await click(page,'profile-open','header');await inspect(page,tag+' login',true);
  await click(page,'profile-show-register','#modal');await inspect(page,tag+' register',true);
  await click(page,'profile-show-login','#modal');await click(page,'hq-recover','#modal');await inspect(page,tag+' recover',true);
  await click(page,'close','#modal');await click(page,'hq-open');await inspect(page,tag+' HQ',true);
  for(const tab of ['career','missions','achievements','friends','history','settings']){await click(page,'hq-'+tab,'#modal');await inspect(page,tag+' HQ '+tab,true);}
  await click(page,'close','#modal');await click(page,'profile-top');await inspect(page,tag+' leaderboard',true);await click(page,'close','#modal');
  await click(page,'bot');await inspect(page,tag+' campaign',true);await click(page,'camp-shop','#modal');await inspect(page,tag+' shop',true);await click(page,'close','#modal');
- await click(page,'camp-free');await inspect(page,tag+' country',true);await click(page,'normal','#modal');await inspect(page,tag+' setup');
+ await click(page,'home-more');await click(page,'camp-free','#modal');await inspect(page,tag+' country',true);await click(page,'normal','#modal');await inspect(page,tag+' setup');
  await click(page,'random');await click(page,'ready');await inspect(page,tag+' battle');
  const boards=await page.locator('.screen-battle .boardpanel:visible').count();
  assert.equal(boards,landscape?2:1,tag+' boards');
