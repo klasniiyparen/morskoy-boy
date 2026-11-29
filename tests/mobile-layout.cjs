@@ -2,7 +2,7 @@ const { chromium, webkit, devices } = require('playwright');
 const assert=require('node:assert/strict');
 const proMaxOnly=process.env.FLEET_WEBKIT==='1';
 const profiles=proMaxOnly?[
- ['14/15 Pro Max Safari',430,932],['16+ Pro Max Safari',440,956],['Pro Max compact Safari viewport',430,780]
+ ['14/15 Pro Max Safari',430,932],['16+ Pro Max Safari',440,956],['Pro Max compact Safari viewport',430,780],['Display Zoom portrait viewport',390,780]
 ]:[
  ['SE 1 / compact',320,568],['SE 2/3 / 6–8',375,667],
  ['mini / X / XS',375,812],['XR / 11',414,896],
@@ -55,11 +55,11 @@ const profiles=proMaxOnly?[
  for(const tab of ['career','missions','achievements','friends','history','settings']){await click(page,'hq-'+tab,'#modal');await inspect(page,tag+' HQ '+tab,true);}
  await click(page,'close','#modal');await click(page,'profile-top');await inspect(page,tag+' leaderboard',true);await click(page,'close','#modal');
  await click(page,'bot');await inspect(page,tag+' campaign',true);await click(page,'camp-shop','#modal');await inspect(page,tag+' shop',true);await click(page,'camp-open','#modal');await click(page,'close','#modal');
- await click(page,'home-more');await inspect(page,tag+' more',true);if(landscape)assert(await page.locator('#modal>.panel').evaluate(e=>e.scrollHeight<=e.clientHeight+2),tag+' more scroll');await click(page,'camp-free','#modal');await inspect(page,tag+' country',true);await click(page,'normal','#modal');await inspect(page,tag+' setup');if(landscape){assert(await page.locator('#app').evaluate(e=>e.scrollHeight<=e.clientHeight+2),tag+' setup scroll');assert(await page.locator('#app').evaluate(e=>{const a=e.getBoundingClientRect(),g=e.querySelector('.grid').getBoundingClientRect(),b=e.querySelector('[data-action=ready]').getBoundingClientRect();return g.bottom<=a.bottom+1&&b.bottom<=a.bottom+1&&g.height>=100}),tag+' setup field or ready clipped');}
- await click(page,'random');await click(page,'ready');await inspect(page,tag+' battle');if(landscape)assert(await page.locator('#app').evaluate(e=>{let r=e.getBoundingClientRect();return [...e.querySelectorAll('.grid')].every(g=>{let b=g.getBoundingClientRect();return b.bottom<=r.bottom+1&&b.height>=100})}),tag+' battle clipped');
+ await click(page,'home-more');await inspect(page,tag+' more',true);if(landscape)assert(await page.locator('#modal>.panel').evaluate(e=>e.scrollHeight<=e.clientHeight+2),tag+' more scroll');await click(page,'camp-free','#modal');await inspect(page,tag+' country',true);await click(page,'normal','#modal');await inspect(page,tag+' setup');{assert(await page.locator('#app').evaluate(e=>e.scrollHeight<=e.clientHeight+2),tag+' setup scroll');assert(await page.locator('#app').evaluate(e=>{const a=e.getBoundingClientRect(),g=e.querySelector('.grid').getBoundingClientRect(),b=e.querySelector('[data-action=ready]').getBoundingClientRect();return g.bottom<=a.bottom+1&&b.bottom<=a.bottom+1&&g.height>=100}),tag+' setup field or ready clipped');if(!landscape)assert(await page.locator('header').isHidden(),tag+' redundant header');}
+ await click(page,'random');await click(page,'ready');await inspect(page,tag+' battle');assert(await page.locator('#app').evaluate(e=>{let r=e.getBoundingClientRect();return [...e.querySelectorAll('.grid')].filter(g=>g.getClientRects().length).every(g=>{let b=g.getBoundingClientRect();return b.top>=r.top-1&&b.bottom<=r.bottom+1&&b.height>=100})&&[...e.querySelectorAll('.tabs button,.stats,.battle-actions>.btn,.spaced>.btn')].filter(x=>x.getClientRects().length).every(x=>{let b=x.getBoundingClientRect();return b.top>=r.top-1&&b.bottom<=r.bottom+1})}),tag+' battle clipped');
  const boards=await page.locator('.screen-battle .boardpanel:visible').count();
  assert.equal(boards,landscape?2:1,tag+' boards');
- if(!landscape){await page.locator('[data-view="own"]').click();await inspect(page,tag+' own board');}
+ if(!landscape){await page.locator('[data-view="own"]').click();await inspect(page,tag+' own board');assert(await page.locator('#app').evaluate(e=>e.scrollHeight<=e.clientHeight+2),tag+' own board scroll');}
  assert.equal(errors.length,0,tag+' JavaScript errors: '+errors.join('; '));
  console.log('PASS',tag);await context.close();
  }}
