@@ -15,6 +15,7 @@ def remove(pattern):
 remove(r'<button class="panel mode online-mode" data-action="online">.*?</button>')
 replace("${get(ONLINE_KEY)?'<div class=\"resume\">'+btn('Вернуться в онлайн-комнату','online-resume','wide')+'</div>':''}","")
 replace("${btn('Как установить на iPhone','install','wide')}","")
+replace("${btn('Профиль','profile-open','wide')}${btn('Топ игроков','profile-top','wide')}","")
 replace('◉ Онлайн и офлайн','◉ Полностью офлайн')
 replace('Совет: в карьере XP начисляется за победы и потопленные корабли, а в онлайн-режиме можно быстро вернуться в комнату с главного экрана.','В карьере XP начисляется за победы и потопленные корабли.')
 replace("if(a.startsWith('training-'))return trainingAction(a);","")
